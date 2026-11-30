@@ -1,0 +1,16 @@
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+.idea
+./docker/volumes/var/run/php/php-fpm.sock
+./docker/volumes/.bash_history
+
+/docker/nginx/ssl/*
+!/docker/nginx/ssl/.gitkeep

@@ -1,11 +1,16 @@
 services:
   db:
-    image: postgres:latest
+    image: postgres:18
     container_name: db
     environment:
       - POSTGRES_DB=${DB_DATABASE:-database}
       - POSTGRES_USER=${DB_USERNAME:-username}
       - POSTGRES_PASSWORD=${DB_PASSWORD:-password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     volumes:
       - postgres-data:/var/lib/postgresql
     networks:
@@ -34,7 +39,8 @@ services:
       dockerfile: docker/fpm/Dockerfile
     container_name: php
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     volumes:
       - ./:/var/www/html
 #      - /etc/ssl/certs:/etc/ssl/certs:ro

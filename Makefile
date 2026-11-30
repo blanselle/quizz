@@ -79,6 +79,28 @@ p-update: ## Update project
 	make cinstall
 	make migrate
 
+cinstall: ## Install composer dependencies
+	$(COMPOSER) install
+
+migrate: ## Run database migrations
+	$(SYMFONY) doctrine:migrations:migrate --no-interaction
+
+migration: ## Generate a migration from entity changes
+	$(SYMFONY) doctrine:migrations:diff
+
+db-create: ## Create the database if it does not exist
+	$(SYMFONY) doctrine:database:create --if-not-exists
+
+jwt-keys: ## Generate the JWT key pair (skipped if it already exists)
+	$(SYMFONY) lexik:jwt:generate-keypair --skip-if-exists
+
+test-db: ## Create and migrate the test database
+	$(EXEC_DOCKER_PHP) env APP_ENV=test bin/console doctrine:database:create --if-not-exists
+	$(EXEC_DOCKER_PHP) env APP_ENV=test bin/console doctrine:migrations:migrate --no-interaction
+
+test: ## Run the test suite
+	$(EXEC_DOCKER_PHP) bin/phpunit
+
 
 ## —— Envs ——————————————————————————————————————————————————————————————————
 url: ## Display the local url

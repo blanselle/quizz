@@ -1,0 +1,116 @@
+{
+  "type": "object",
+  "properties": {
+    "containsLessonContent": {"type": "boolean"},
+    "title": {"type": "string"},
+    "subject": {"type": "string"},
+    "summary": {"type": "string"},
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "page": {"type": "integer"},
+          "kind": {"type": "string", "enum": ["lesson", "exercise", "evaluation", "other"]},
+          "legibility": {"type": "string", "enum": ["good", "partial", "poor"]},
+          "topics": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["page", "kind", "legibility", "topics"]
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {"type": "string"},
+          "summary": {"type": "string"}
+        },
+        "required": ["title", "summary"]
+      }
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "description": {"type": "string"},
+          "importance": {"type": "string", "enum": ["essential", "secondary"]},
+          "pages": {"type": "array", "items": {"type": "integer"}},
+          "keyFacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {"type": "string"},
+                "highlighted": {"type": "boolean"}
+              },
+              "required": ["text", "highlighted"]
+            }
+          },
+          "examples": {"type": "array", "items": {"type": "string"}},
+          "relatedConceptIds": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["id", "name", "description", "importance", "pages", "keyFacts", "examples", "relatedConceptIds"]
+      }
+    },
+    "visualDocuments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "kind": {"type": "string", "enum": ["map", "diagram", "table", "chart", "illustration", "other"]},
+          "title": {"type": "string"},
+          "page": {"type": "integer"},
+          "description": {"type": "string"},
+          "dataComplete": {"type": "boolean"},
+          "table": {
+            "type": "object",
+            "properties": {
+              "headers": {"type": "array", "items": {"type": "string"}},
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "cells": {"type": "array", "items": {"type": "string"}}
+                  },
+                  "required": ["cells"]
+                }
+              }
+            },
+            "required": ["headers", "rows"]
+          },
+          "keyInformation": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["id", "kind", "title", "page", "description", "dataComplete", "table", "keyInformation"]
+      }
+    },
+    "studentAnswers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "page": {"type": "integer"},
+          "text": {"type": "string"}
+        },
+        "required": ["page", "text"]
+      }
+    },
+    "extractionWarnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "page": {"type": "integer"},
+          "message": {"type": "string"}
+        },
+        "required": ["page", "message"]
+      }
+    }
+  },
+  "required": ["containsLessonContent", "title", "subject", "summary", "pages", "sections", "concepts", "visualDocuments", "studentAnswers", "extractionWarnings"]
+}

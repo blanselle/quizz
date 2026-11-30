@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "properties": {
+    "inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sourceId": {"type": "string"},
+          "importance": {"type": "string", "enum": ["essential", "secondary"]},
+          "questionIds": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["sourceId", "importance", "questionIds"]
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "priority": {"type": "string", "enum": ["core", "extension"]},
+          "theme": {"type": "string"},
+          "objective": {"type": "string"},
+          "evaluationType": {"type": "string", "enum": ["recall", "understanding", "comparison", "dataInterpretation", "application"]},
+          "sourceIds": {"type": "array", "items": {"type": "string"}},
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sourceId": {"type": "string"},
+                "quote": {"type": "string"}
+              },
+              "required": ["sourceId", "quote"]
+            }
+          }
+        },
+        "required": ["id", "priority", "theme", "objective", "evaluationType", "sourceIds", "evidence"]
+      }
+    },
+    "skippedSources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sourceId": {"type": "string"},
+          "reason": {"type": "string"}
+        },
+        "required": ["sourceId", "reason"]
+      }
+    }
+  },
+  "required": ["inventory", "questions", "skippedSources"]
+}

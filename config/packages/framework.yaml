@@ -8,8 +8,35 @@ framework:
     #esi: true
     #fragments: true
 
+    http_client:
+        scoped_clients:
+            gemini.client:
+                base_uri: 'https://generativelanguage.googleapis.com/'
+                headers:
+                    x-goog-api-key: '%env(GEMINI_API_KEY)%'
+                timeout: 120
+                max_duration: 280
+                retry_failed:
+                    max_retries: 2
+                    delay: 1000
+                    http_codes: [502, 503, 504]
+
+    rate_limiter:
+        quiz_generation:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'
+
 when@test:
     framework:
         test: true
         session:
             storage_factory_id: session.storage.factory.mock_file
+        cache:
+            pools:
+                cache.rate_limiter:
+                    adapter: cache.adapter.array
+        # kept in memory for the whole test (the kernel browser resets cache pools between requests)
+        rate_limiter:
+            quiz_generation:
+                storage_service: limiter.test_storage

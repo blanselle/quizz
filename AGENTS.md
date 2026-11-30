@@ -1,20 +1,77 @@
 # AGENTS.md
 
-This is a Symfony project. Check `composer.json` for the exact Symfony/PHP version
-in use, and read `symfony.lock` to see which recipes ran. Don't assume Doctrine,
-Twig, API Platform, Messenger, or Lock are installed unless one of those says so.
+Quizz API: a Symfony 8.1 / PHP 8.4 API that turns photos of a school lesson (primary to
+high school) into multiple-choice quizzes through an AI provider. Doctrine ORM on
+PostgreSQL, API Platform 5 (JSON), JWT authentication (Lexik + refresh tokens). Check
+`composer.json` and `symfony.lock` for what is installed; `readme.md` explains the setup.
 
-## Ask before generating
+## Architecture
 
-If the task doesn't specify, ask rather than guess:
+`src/` is organised **by kind of class, never by feature**. A directory says what a class
+*is*; do not create feature folders (`Quiz/`, `Ai/`...).
 
-- Persistence: Doctrine ORM, Doctrine ODM, or none?
-- Interface: server-rendered (Twig), API (Serializer, maybe API Platform), or both?
-- Auth: SecurityBundle, and which authenticator?
+| Directory | Holds |
+| --- | --- |
+| `Client/` | calls to external APIs: the `StructuredOutputClient` interface, its adapters (`GeminiClient`) and the selector |
+| `Command/` | console commands |
+| `Controller/` | plain controllers (only the login and refresh routes) |
+| `Doctrine/` | API Platform query extensions |
+| `Dto/` | readonly data carried around, no behaviour. Sub-folders only here: `Ai/`, `Analysis/`, `Plan/`, `Writing/` |
+| `Entity/`, `Repository/` | persistence; API resources are declared on the entities with attributes |
+| `Enum/`, `Exception/` | enums and exceptions |
+| `Service/` | all the logic: pipeline, stages, reviewers, image and prompt handling |
+| `State/` | API Platform processors (custom write logic) |
+| `Util/` | pure static helpers |
 
-If you can't ask (no interactive channel), state the assumption you're making and
-pick the smallest option (e.g. no persistence layer) rather than scaffolding a
-full stack nobody asked for.
+Rules:
+
+- `Dto`, `Entity`, `Enum` and `Exception` are excluded from autowiring in `config/services.yaml`;
+  keep it that way. Put behaviour in `Service/`, not in DTOs.
+- Custom API operations go through a **state processor** on the resource, not a controller:
+  API Platform 5 does not serialize what a custom controller returns.
+- Everything specific to an AI provider (wire format, file upload, error codes) stays in
+  `Client/`. The rest of the code depends only on `StructuredOutputClient` and neutral
+  exceptions (`AiQuotaExceededException`, `AiContentBlockedException`...). To add a provider:
+  implement the interface and tag it with `#[AsTaggedItem('name')]` and
+  `#[Autoconfigure(tags: ['app.ai.provider'])]`, then set `AI_PROVIDER`.
+- The generation is three sequential stages (`LessonAnalyzer`, `QuizPlanner`, `QuizWriter`)
+  orchestrated by `QuizGenerationPipeline`, which must stay independent of HTTP (it will move to
+  a Messenger worker). Each stage has its own model (`AI_MODEL_*`).
+- Prompts and JSON schemas live in `prompts/` (`<stage>.system.md`, `<stage>.schema.json`), loaded
+  by `PromptLibrary`. The language rules per school stage are `style.<stage>.md` (primary, middle, high),
+  injected into the writer prompt through `{{style}}`. Their version is a hash of the content: changing a
+  prompt needs no manual bump, but must keep `PromptLibraryTest` green.
+- `gradeLevel` is **required** on `POST /api/quizzes` and orients the language of the questions
+  (`GradeLevel` → `SchoolStage` enums, which also hold the length limits checked in `WrittenQuizReviewer`).
+  The analysis stage must never receive it. Do not add a "detect the level from the photos" path.
+- A model's output is never trusted: it is mapped to a DTO by `AiOutputMapper`, then checked
+  **in code** by a reviewer (`PlanReviewer`, `WrittenQuizReviewer`, the checks of `LessonAnalyzer`).
+  Rules the model keeps breaking belong in a reviewer, not only in the prompt.
+- Every provider call is stored (`AiCall`: prompt, raw answer, tokens, duration, error). Photos are
+  never stored locally and are deleted at the provider right after the analysis (`ProviderFile`).
+- Tests mirror `src/` (`tests/Unit/Service/...`, `tests/Unit/Client/...`, `tests/Functional/...`);
+  `tests/Support/` holds the fake provider and the fixtures.
+
+## AI provider: hard rules
+
+- **Never call the real provider (Google) from tests, scripts or manual checks.** No `curl`
+  on the real API, no request to `POST /api/quizzes` with a real key, no command that triggers
+  a generation. Functional tests use `FakeStructuredOutputClient`; the Gemini adapter is tested with
+  `MockHttpClient`. Only the project owner runs real tries.
+- Do not add a command or a Make target that triggers real calls.
+- The API key lives in `.env.local` (git-ignored). Never print it, copy it into a committed file or a
+  test, or send it anywhere.
+
+## Persistence and tooling
+
+- Schema changes: `bin/console doctrine:migrations:diff`, then review the migration. `maker-bundle` is
+  deliberately not installed: write entities by hand.
+- Run commands in the container (`docker compose exec php ...`) or through the Makefile
+  (`make test-db`, `make test`, `make migrate`).
+- Tests need the test database: `make test-db` once, then `make test`.
+- `composer.json` sets `extra.symfony.allow-contrib: false` and `docker: false`: contrib recipes are
+  ignored, which is why `GesdinetJWTRefreshTokenBundle` is registered by hand in
+  `config/bundles.php`, and Flex must not add its own database service to `compose.yaml`.
 
 ## Adding features: Flex, not hand-wiring
 

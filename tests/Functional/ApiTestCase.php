@@ -17,7 +17,7 @@ abstract class ApiTestCase extends WebTestCase
         $this->client = static::createClient();
 
         $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
-        $connection->executeStatement('TRUNCATE TABLE refresh_tokens, app_user RESTART IDENTITY');
+        $connection->executeStatement('TRUNCATE TABLE refresh_tokens, app_user RESTART IDENTITY CASCADE');
     }
 
     /**

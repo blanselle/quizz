@@ -7,6 +7,7 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    app.quiz.max_questions: 15
 
 services:
     # default configuration for services in *this* file
@@ -16,8 +17,42 @@ services:
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name
+    # Only these are services: Dto, Entity, Enum and Exception hold data, not behaviour.
     App\:
         resource: '../src/'
+        exclude:
+            - '../src/Dto/'
+            - '../src/Entity/'
+            - '../src/Enum/'
+            - '../src/Exception/'
+            - '../src/Kernel.php'
+
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+        # The AI provider is replaced by a fake: tests never reach the network.
+        App\Tests\Support\FakeStructuredOutputClient:
+            public: true
+        App\Client\StructuredOutputClient:
+            alias: App\Tests\Support\FakeStructuredOutputClient
+            public: true
+        # Reached directly by tests
+        limiter.test_storage:
+            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
+        App\Service\AiOutputMapper:
+            public: true
+        App\Service\PlanReviewer:
+            public: true
+        App\Service\WrittenQuizReviewer:
+            public: true
+        App\Service\QuizAssembler:
+            public: true
+        App\Service\PromptLibrary:
+            public: true
+        App\Command\PurgeProviderFilesCommand:
+            public: true
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones

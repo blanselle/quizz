@@ -21,6 +21,8 @@ RUN set -eux; \
         opcache \
         intl \
         pdo_pgsql \
+        gd \
+        exif \
     ;
 
 WORKDIR /var/www/html

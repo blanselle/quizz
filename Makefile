@@ -94,6 +94,9 @@ db-create: ## Create the database if it does not exist
 jwt-keys: ## Generate the JWT key pair (skipped if it already exists)
 	$(SYMFONY) lexik:jwt:generate-keypair --skip-if-exists
 
+ai-purge: ## Delete the photos left at the AI provider (interrupted or failed deletions)
+	$(SYMFONY) app:ai:purge-files
+
 test-db: ## Create and migrate the test database
 	$(EXEC_DOCKER_PHP) env APP_ENV=test bin/console doctrine:database:create --if-not-exists
 	$(EXEC_DOCKER_PHP) env APP_ENV=test bin/console doctrine:migrations:migrate --no-interaction
